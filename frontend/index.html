@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Sentiment Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Updated to dark theme with vibrant accents */
+            --bg-dark: #0f172a;
+            --bg-darker: #0a0e27;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --border-color: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --positive: #10b981;
+            --negative: #ef4444;
+            --neutral: #64748b;
+            --accent: #06b6d4;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-darker) 0%, #1a1f3a 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .history-panel {
+                order: -1;
+            }
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        /* Updated header styling for dark theme */
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        .main-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        .input-section {
+            margin-bottom: 32px;
+        }
+
+        .input-section label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        /* Added 10 language options with flags and dark theme styling */
+        .language-select {
+            margin-bottom: 20px;
+        }
+
+        .language-select select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .language-select select:hover {
+            border-color: var(--primary);
+            background: #1a2332;
+        }
+
+        .language-select select:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 160px;
+            padding: 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+            background: #151e32;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        button {
+            flex: 1;
+            padding: 13px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+        }
+
+        .btn-analyze:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-clear {
+            background: var(--bg-darker);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-clear:hover:not(:disabled) {
+            background: var(--bg-card-hover);
+            border-color: var(--primary);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .spinner {
+            display: none;
+            text-align: center;
+            padding: 48px 20px;
+        }
+
+        .spinner.active {
+            display: block;
+        }
+
+        .spin {
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-light);
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Updated sentiment display for dark theme */
+        .sentiment-display {
+            text-align: center;
+            padding: 40px 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+            border: 1px solid var(--border-color);
+        }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 14px 36px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+            color: white;
+        }
+
+        .sentiment-positive {
+            background: linear-gradient(135deg, var(--positive) 0%, #34d399 100%);
+        }
+
+        .sentiment-negative {
+            background: linear-gradient(135deg, var(--negative) 0%, #f87171 100%);
+        }
+
+        .sentiment-neutral {
+            background: linear-gradient(135deg, var(--neutral) 0%, #94a3b8 100%);
+        }
+
+        .confidence {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Updated emotions grid with dark theme styling */
+        .emotions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 14px;
+            margin-top: 28px;
+        }
+
+        .emotion {
+            text-align: center;
+            padding: 16px 12px;
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .emotion:hover {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .emotion-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .emotion-score {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 6px;
+        }
+
+        /* Updated history panel styling for dark theme */
+        .history-panel {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-height: 620px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        .history-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-panel::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .history-panel::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .history-panel::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        .history-panel h3 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .history-item {
+            padding: 13px;
+            margin-bottom: 10px;
+            background: rgba(99, 102, 241, 0.06);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 4px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        .history-item:hover {
+            background: rgba(99, 102, 241, 0.12);
+            transform: translateX(4px);
+        }
+
+        .history-item.positive {
+            border-left-color: var(--positive);
+        }
+
+        .history-item.negative {
+            border-left-color: var(--negative);
+        }
+
+        .history-item.neutral {
+            border-left-color: var(--neutral);
+        }
+
+        .history-text {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .history-sentiment {
+            padding: 3px 10px;
+            border-radius: 4px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .history-sentiment.positive {
+            background: var(--positive);
+        }
+
+        .history-sentiment.negative {
+            background: var(--negative);
+        }
+
+        .history-sentiment.neutral {
+            background: var(--neutral);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 32px 10px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💭 Sentiment Analyzer</h1>
+            <p>Detect emotions and analyze text sentiment across multiple languages</p>
+        </div>
+
+        <div class="main-card">
+            <div class="input-section">
+                <label for="language">🌐 Select Language</label>
+                <div class="language-select">
+                    <!-- Added 10 languages with flag emojis -->
+                    <select id="language">
+                        <option value="en">🇺🇸 English</option>
+                        <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+                        <option value="mr">🇮🇳 मराठी (Marathi)</option>
+                        <option value="es">🇪🇸 Español (Spanish)</option>
+                        <option value="fr">🇫🇷 Français (French)</option>
+                        <option value="ar">🇸🇦 العربية (Arabic)</option>
+                        <option value="ru">🇷🇺 Русский (Russian)</option>
+                        <option value="ur">🇵🇰 اردو (Urdu)</option>
+                        <option value="bn">🇧🇩 বাংলা (Bengali)</option>
+                        <option value="pt">🇵🇹 Português (Portuguese)</option>
+                    </select>
+                </div>
+
+                <label for="textInput">✍️ Enter or Paste Your Text</label>
+                <textarea id="textInput"
+                    placeholder="Type or paste your text here to analyze its sentiment..."></textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-analyze" id="analyzeBtn">⚡ Analyze Sentiment</button>
+                <button class="btn-clear" id="clearBtn">🗑️ Clear</button>
+            </div>
+
+            <div class="spinner" id="spinner">
+                <div class="spin"></div>
+                <p style="margin-top: 16px; color: var(--text-secondary); font-weight: 500;">Analyzing...</p>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <div class="sentiment-display">
+                    <div class="sentiment-badge" id="sentimentBadge">-</div>
+                    <div class="confidence">
+                        Confidence: <span id="confidenceValue">0</span>%
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" id="confidenceFill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 24px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 16px; color: var(--text-primary);">😊
+                        Detected Emotions</label>
+                    <div class="emotions" id="emotionsContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-panel">
+            <h3>📊 Analysis History</h3>
+            <div id="historyContainer">
+                <div class="empty-state">No analyses yet</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_ENDPOINT = 'http://localhost:5000/analyze'; // Update with your backend URL
+
+        // Emotion emoji mapping
+        const emotionEmojis = {
+            happy: '😊',
+            sad: '😢',
+            angry: '😠',
+            surprised: '😲',
+            neutral: '😐',
+            fear: '😨',
+            disgust: '🤢'
+        };
+
+        // State management
+        let analysisHistory = [];
+
+        // DOM Elements
+        const textInput = document.getElementById('textInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const languageSelect = document.getElementById('language');
+        const spinner = document.getElementById('spinner');
+        const resultsSection = document.getElementById('resultsSection');
+        const sentimentBadge = document.getElementById('sentimentBadge');
+        const confidenceValue = document.getElementById('confidenceValue');
+        const confidenceFill = document.getElementById('confidenceFill');
+        const emotionsContainer = document.getElementById('emotionsContainer');
+        const historyContainer = document.getElementById('historyContainer');
+
+        // Event listeners
+        analyzeBtn.addEventListener('click', analyzeSentiment);
+        clearBtn.addEventListener('click', clearAll);
+        textInput.addEventListener('keypress', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') analyzeSentiment();
+        });
+
+        async function analyzeSentiment() {
+            const text = textInput.value.trim();
+            const language = languageSelect.value;
+
+            if (!text) {
+                alert('Please enter some text to analyze');
+                return;
+            }
+
+            analyzeBtn.disabled = true;
+            spinner.classList.add('active');
+            resultsSection.classList.remove('active');
+
+            try {
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        language: language
+                    })
+                });
+
+                if (!response.ok) throw new Error('API request failed');
+
+                const data = await response.json();
+                displayResults(data, text);
+                addToHistory(text, data);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to analyze. Please check your backend connection.');
+            } finally {
+                analyzeBtn.disabled = false;
+                spinner.classList.remove('active');
+            }
+        }
+
+        function displayResults(data, text) {
+            // Update sentiment badge
+            const sentiment = data.sentiment.toLowerCase();
+            sentimentBadge.textContent = data.sentiment;
+            sentimentBadge.className = `sentiment-badge sentiment-${sentiment}`;
+
+            // Update confidence
+            const confidence = Math.round(data.confidence * 100);
+            confidenceValue.textContent = confidence;
+            confidenceFill.style.width = confidence + '%';
+
+            // Display emotions
+            emotionsContainer.innerHTML = '';
+            if (data.emotions && Object.keys(data.emotions).length > 0) {
+                Object.entries(data.emotions).forEach(([emotion, score]) => {
+                    const scorePercent = Math.round(score * 100);
+                    const emoji = emotionEmojis[emotion] || '😐';
+                    emotionsContainer.innerHTML += `
+                        <div class="emotion">
+                            <div class="emotion-icon">${emoji}</div>
+                            <div>${emotion}</div>
+                            <div class="emotion-score">${scorePercent}%</div>
+                        </div>
+                    `;
+                });
+            }
+
+            resultsSection.classList.add('active');
+        }
+
+        function addToHistory(text, result) {
+            const timestamp = new Date().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const historyItem = {
+                text: text.substring(0, 50) + (text.length > 50 ? '...' : ''),
+                fullText: text,
+                sentiment: result.sentiment,
+                confidence: Math.round(result.confidence * 100),
+                timestamp: timestamp,
+                emotions: result.emotions
+            };
+
+            analysisHistory.unshift(historyItem);
+
+            // Keep only last 20 items
+            if (analysisHistory.length > 20) {
+                analysisHistory.pop();
+            }
+
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            if (analysisHistory.length === 0) {
+                historyContainer.innerHTML = '<div class="empty-state">No analyses yet</div>';
+                return;
+            }
+
+            historyContainer.innerHTML = analysisHistory
+                .map((item, index) => `
+                    <div class="history-item ${item.sentiment.toLowerCase()}" data-index="${index}">
+                        <div class="history-text" title="${item.fullText}">${item.text}</div>
+                        <div class="history-meta">
+                            <span class="history-sentiment ${item.sentiment.toLowerCase()}">
+                                ${item.sentiment}
+                            </span>
+                            <span>${item.timestamp}</span>
+                        </div>
+                    </div>
+                `)
+                .join('');
+
+            // Add click listeners to history items
+            document.querySelectorAll('.history-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const index = parseInt(item.dataset.index);
+                    textInput.value = analysisHistory[index].fullText;
+                    textInput.focus();
+                });
+            });
+        }
+
+        function clearAll() {
+            textInput.value = '';
+            resultsSection.classList.remove('active');
+            spinner.classList.remove('active');
+            analyzeBtn.disabled = false;
+            textInput.focus();
+        }
+
+        // Initial focus
+        textInput.focus();
+    </script>
+</body>
+
+</html>
